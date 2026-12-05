@@ -236,3 +236,23 @@ def test_setup_web_link_rejects_a_folder_without_playwright(tmp_path, monkeypatc
     (tmp_path / "nm").mkdir()
     assert main(["setup-web", "--link", str(tmp_path / "nm")]) == 2
     assert "no playwright" in capsys.readouterr().err
+
+
+def test_setup_web_install_fails_when_the_browser_download_fails(tmp_path, monkeypatch, capsys):
+    # npm installs playwright, then `playwright install chromium` fails (as 1.65.1 does on
+    # Ubuntu 20.04): setup-web must say so, not report "playwright found".
+    import subprocess
+
+    from darkroom import cli
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.setattr(cli.shutil, "which", lambda name: f"/usr/bin/{name}")
+    calls = []
+
+    def fake_run(cmd, *a, **k):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 1 if "install" in cmd and "chromium" in cmd else 0)
+
+    monkeypatch.setattr(cli.subprocess, "run", fake_run)
+    assert cli.main(["setup-web", "--install", "--version", "1.65.1"]) == 1
+    assert calls[0][-1] == "playwright@1.65.1" and calls[1][-2:] == ["install", "chromium"]
+    assert "Chromium download failed" in capsys.readouterr().err

@@ -159,7 +159,12 @@ def cmd_setup_web(args):
         r = subprocess.run([npm, "install", "--prefix", str(prefix), "--no-save", f"playwright@{args.version}" if args.version else "playwright"])
         if r.returncode:
             return r.returncode
-        subprocess.run([shutil.which("npx") or "npx", "--prefix", str(prefix), "playwright", "install", "chromium"])
+        r = subprocess.run([shutil.which("npx") or "npx", "--prefix", str(prefix), "playwright", "install", "chromium"])
+        if r.returncode:
+            # Playwright is installed but has no browser to drive, so every web shot would fail.
+            print("darkroom: playwright installed, but its Chromium download failed (an older OS such as "
+                  "Ubuntu 20.04 may need an older playwright: --version 1.61.1)", file=sys.stderr)
+            return r.returncode
     ok = web.playwright_available(Path.cwd())
     print(f"{dest}: playwright {'found' if ok else 'NOT found'}")
     return 0 if ok else 1
