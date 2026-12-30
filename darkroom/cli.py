@@ -300,7 +300,8 @@ def main(argv=None):
 
     p = sub.add_parser("shoot", help="capture and encode shots (skips up-to-date ones)")
     common(p)
-    p.add_argument("--only", nargs="+", action="extend", metavar="NAME")
+    p.add_argument("--only", nargs="+", action="extend", metavar="NAME",
+                   help="run the named shots and any prep shots they depend on")
     p.add_argument("--tag", help="label this run, e.g. before / after (outputs NAME.TAG.*)")
     p.add_argument("--retries", type=int, help="attempts after the first (default: the shot's, else 2)")
     p.add_argument("--force", action="store_true", help="reshoot even if up to date")
@@ -322,7 +323,7 @@ def main(argv=None):
     p.set_defaults(fn=cmd_setup_web)
 
     p = sub.add_parser("ps", help="list this user's running darkroom shoots (stale entries are pruned)")
-    p.add_argument("--json", action="store_true")
+    p.add_argument("--json", action="store_true", help="print the list of runs as JSON")
     p.set_defaults(fn=cmd_ps)
 
     p = sub.add_parser("stop", help="stop one darkroom run and every process it started (never pkill -f)")
@@ -334,7 +335,8 @@ def main(argv=None):
 
     p = sub.add_parser("gallery", help="markdown (or HTML) for the outputs")
     common(p)
-    p.add_argument("--format", choices=["md", "html"], default="md")
+    p.add_argument("--format", choices=["md", "html"], default="md",
+                   help="write Markdown (default) or an HTML page")
     p.add_argument("--relative-to", metavar="DOC", help="make paths relative to this document (e.g. README.md)")
     p.add_argument("--write", metavar="FILE", help="write to FILE instead of stdout")
     p.add_argument("--insert", metavar="DOC", help="fill the darkroom markers in DOC (the darkroom:start/end "
@@ -342,8 +344,9 @@ def main(argv=None):
     p.add_argument("--base-url", metavar="URL", help="link media as URL + path in the repo (e.g. "
                    "https://raw.githubusercontent.com/OWNER/REPO/BRANCH/), for PR bodies and other docs "
                    "outside the repo")
-    p.add_argument("--only", nargs="+", action="extend", metavar="NAME")
-    p.add_argument("--title", default="Media")
+    p.add_argument("--only", nargs="+", action="extend", metavar="NAME",
+                   help="include only the named shots in the gallery")
+    p.add_argument("--title", default="Media", help="HTML page title (default: Media)")
     p.add_argument("--layout", choices=["list", "table"], help="list (default: one shot after another) or "
                    "table (rows of screens, one column per device); the manifest's gallery.layout is the default")
     p.add_argument("--by", choices=["device"], help="the table's columns (device)")
@@ -351,22 +354,23 @@ def main(argv=None):
 
     p = sub.add_parser("pair", help="compose before/after takes of a shot side by side")
     common(p)
-    p.add_argument("name")
-    p.add_argument("--labels", nargs=2)
+    p.add_argument("name", help="pair shot, or a shot with before and after takes")
+    p.add_argument("--labels", nargs=2, metavar=("LEFT", "RIGHT"),
+                   help="label the before and after takes; pair shots use their own labels")
     p.set_defaults(fn=cmd_pair)
 
     p = sub.add_parser("sheet", help="contact sheet of a clip's frames (or of a folder of images)")
     p.add_argument("manifest", help="media.json, or a folder of images")
-    p.add_argument("name", nargs="?")
-    p.add_argument("--tag")
+    p.add_argument("name", nargs="?", help="shot name (required for a manifest, omit for a folder)")
+    p.add_argument("--tag", help="use the take recorded with shoot --tag")
     p.add_argument("-o", "--out", metavar="FILE", help="where to write the sheet (default: the manifest's out "
                    "dir as NAME-sheet.png; for a plain folder, FOLDER-sheet.png beside it)")
-    p.add_argument("--cols", type=int, default=4)
+    p.add_argument("--cols", type=int, default=4, help="columns in the sheet (default: 4)")
     p.add_argument("--width", type=int, default=enc.SHEET_WIDTH, help="about how wide the sheet is (default 1600)")
     p.add_argument("--thumb", type=int, help="fixed tile width instead of --width")
     p.add_argument("--labels", choices=["none", "index", "caption"], default="index",
                    help="label tiles with the frame index (default), the 'each' value, or nothing")
-    p.add_argument("--var", action="append")
+    p.add_argument("--var", action="append", metavar="NAME=VALUE", help="override a manifest var")
     p.set_defaults(fn=cmd_sheet)
 
     args = ap.parse_args(argv)
